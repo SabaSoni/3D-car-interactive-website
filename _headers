@@ -1,0 +1,17 @@
+/*
+  X-Content-Type-Options: nosniff
+
+/bmw_m4csl.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/bmw_m4csl.optimized.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/bmw_m4csl.fast.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/2024bmwX5/*.glb
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

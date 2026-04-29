@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMW M4 CSL — Born on Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,100;0,300;0,400;0,600;0,700;0,900;1,300;1,700&family=Barlow:wght@300;400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #050505;
+    --red: #ff0032;
+    --gray: #404040;
+    --white: #f0f0f0;
+    --mono: 'Share Tech Mono', monospace;
+    --condensed: 'Barlow Condensed', sans-serif;
+    --body: 'Barlow', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--body);
+    overflow-x: hidden;
+    cursor: none;
+  }
+  @media (hover: none), (pointer: coarse) {
+    body { cursor: auto; }
+    #cursor, #cursor-ring { display: none; }
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--red);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    mix-blend-mode: exclusion;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,0,50,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.15s ease, width 0.2s, height 0.2s;
+    transform: translate(-13px, -13px);
+  }
+
+  /* Scroll progress bar */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--red), #ff6060);
+    z-index: 1000;
+    transition: width 0.05s linear;
+    box-shadow: 0 0 8px var(--red);
+  }
+
+  /* Fixed canvas */
+  #canvas-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0;
+  }
+
+  /* Drag hint */
+  #drag-hint {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 500;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: opacity 0.5s;
+  }
+  #drag-hint::before, #drag-hint::after {
+    content: '';
+    width: 20px; height: 1px;
+    background: rgba(255,255,255,0.2);
+  }
+
+  /* Sections */
+  #scroll-container {
+    position: relative;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .section {
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 8vw 8vh;
+    position: relative;
+    pointer-events: none;
+  }
+  .section.center { align-items: center; justify-content: center; text-align: center; }
+  .section.right { align-items: flex-end; justify-content: flex-end; }
+  .section.top { align-items: flex-start; padding-top: 8vh; }
+
+  /* Hero section */
+  #section-hero {
+    align-items: center;
+    padding: 0 8vw;
+  }
+  .hero-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero-badge::before {
+    content: '';
+    width: 32px; height: 1px;
+    background: var(--red);
+    box-shadow: 0 0 6px var(--red);
+  }
+  .hero-title {
+    font-family: var(--condensed);
+    font-size: clamp(80px, 14vw, 200px);
+    font-weight: 900;
+    line-height: 0.88;
+    text-transform: uppercase;
+    letter-spacing: -2px;
+    text-shadow: 0 0 60px rgba(255,0,50,0.15);
+  }
+  .hero-title .accent { color: var(--red); }
+  .hero-sub {
+    font-family: var(--condensed);
+    font-size: clamp(16px, 2.5vw, 32px);
+    font-weight: 300;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-top: 24px;
+  }
+  .hero-stat-row {
+    display: flex;
+    gap: 40px;
+    margin-top: 48px;
+    pointer-events: auto;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-value {
+    font-family: var(--condensed);
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--white);
+  }
+  .stat-value sup {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--red);
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+  }
+
+  /* Section content blocks */
+  .content-block {
+    max-width: 520px;
+  }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::before {
+    content: attr(data-num);
+    font-size: 8px;
+    opacity: 0.4;
+  }
+  .section-heading {
+    font-family: var(--condensed);
+    font-size: clamp(44px, 7vw, 96px);
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.9;
+    letter-spacing: -1px;
+    margin-bottom: 24px;
+  }
+  .section-heading em {
+    font-style: normal;
+    color: var(--red);
+  }
+  .section-body {
+    font-size: 14px;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.5);
+    font-weight: 300;
+    max-width: 380px;
+  }
+
+  /* Spec grid */
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    margin-top: 32px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    pointer-events: auto;
+  }
+  .spec-item {
+    padding: 16px 20px;
+    background: rgba(5,5,5,0.8);
+    backdrop-filter: blur(10px);
+  }
+  .spec-key {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .spec-val {
+    font-family: var(--condensed);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--white);
+  }
+  .spec-val span { color: var(--red); font-size: 14px; }
+
+  /* CTA section */
+  .cta-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    pointer-events: auto;
+  }
+  .cta-overline {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 5px;
+    color: var(--red);
+    text-transform: uppercase;
+  }
+  .cta-heading {
+    font-family: var(--condensed);
+    font-size: clamp(54px, 10vw, 140px);
+    font-weight: 900;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 0.88;
+    letter-spacing: -2px;
+  }
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 40px;
+    border: 1px solid var(--red);
+    color: var(--red);
+    font-family: var(--condensed);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+    pointer-events: auto;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .cta-btn:hover::before { transform: scaleX(1); }
+  .cta-btn:hover { color: #fff; box-shadow: 0 0 30px rgba(255,0,50,0.3); }
+
+  /* Vignette overlay */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(5,5,5,0.85) 100%);
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  /* Nav */
+  #nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 900;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 28px 8vw;
+    pointer-events: auto;
+  }
+  .nav-logo {
+    font-family: var(--condensed);
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+  .nav-logo span { color: var(--red); }
+  .nav-links {
+    display: flex;
+    gap: 36px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--red); }
+
+  /* Settings Panel */
+  #settings-panel {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    width: 260px;
+    background: rgba(10,10,10,0.92);
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(20px);
+    z-index: 800;
+    font-family: var(--mono);
+    font-size: 10px;
+    transform: translateX(300px);
+    transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+    pointer-events: auto;
+  }
+  #settings-panel.open { transform: translateX(0); }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: 8px;
+  }
+  .panel-header span { color: var(--red); }
+  .panel-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .panel-row label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 8px;
+    margin-bottom: 6px;
+  }
+  .panel-row label output {
+    color: var(--red);
+    font-size: 9px;
+  }
+  .panel-row input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 1px;
+    background: rgba(255,255,255,0.1);
+    outline: none;
+    cursor: pointer;
+  }
+  .panel-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 6px var(--red);
+    cursor: pointer;
+  }
+  .panel-divider {
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .panel-val-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 6px;
+  }
+  .panel-val {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .panel-val-label { color: rgba(255,255,255,0.25); font-size: 7px; display: block; }
+  .panel-val-num { color: var(--red); font-size: 9px; }
+
+  /* Settings toggle btn */
+  #settings-toggle {
+    position: fixed;
+    top: 84px;
+    right: 20px;
+    z-index: 801;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(10,10,10,0.8);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.4);
+    font-size: 12px;
+    transition: border-color 0.2s, color 0.2s;
+    pointer-events: auto;
+  }
+  #settings-toggle:hover { border-color: var(--red); color: var(--red); }
+  #settings-toggle.active { border-color: var(--red); color: var(--red); }
+
+  /* Section indicator */
+  #section-indicator {
+    position: fixed;
+    right: 8vw;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .ind-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: background 0.3s, transform 0.3s, height 0.3s;
+  }
+  .ind-dot.active {
+    background: var(--red);
+    height: 20px;
+    border-radius: 2px;
+    box-shadow: 0 0 8px var(--red);
+  }
+
+  /* Loading screen */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--black);
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.8s ease;
+  }
+  #loading-screen.hidden { opacity: 0; pointer-events: none; }
+  .load-logo {
+    font-family: var(--condensed);
+    font-weight: 900;
+    font-size: 48px;
+    letter-spacing: 10px;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+  .load-logo span { color: var(--red); }
+  .load-bar-wrap {
+    width: 200px;
+    height: 1px;
+    background: rgba(255,255,255,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+  .load-bar {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+    box-shadow: 0 0 10px var(--red);
+  }
+  .load-text {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+  }
+
+  /* Noise grain overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: -100px;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9997;
+    animation: grain 0.5s steps(1) infinite;
+  }
+  @keyframes grain {
+    0%,100%{transform:translate(0,0)} 10%{transform:translate(-2%,-3%)} 20%{transform:translate(3%,2%)} 30%{transform:translate(-1%,4%)} 40%{transform:translate(2%,-2%)} 50%{transform:translate(-3%,1%)} 60%{transform:translate(1%,3%)} 70%{transform:translate(-4%,-1%)} 80%{transform:translate(3%,-4%)} 90%{transform:translate(-1%,2%)}
+  }
+
+  /* Section fades */
+  .section-fade {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .section-fade.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Scanline */
+  .scanline {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    margin: 20px 0;
+    opacity: 0.3;
+  }
+
+  #drag-label {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.2);
+    text-transform: uppercase;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .drag-icon {
+    width: 18px; height: 28px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 9px;
+    display: flex;
+    justify-content: center;
+    padding-top: 4px;
+  }
+  .drag-icon::after {
+    content: '';
+    width: 2px; height: 6px;
+    background: rgba(255,0,50,0.6);
+    border-radius: 1px;
+    animation: scrollIndicator 1.5s ease infinite;
+  }
+  @keyframes scrollIndicator {
+    0%,100%{transform:translateY(0);opacity:1} 50%{transform:translateY(6px);opacity:0.3}
+  }
+
+  #model-status {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 1200;
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(8,8,8,0.82);
+    backdrop-filter: blur(8px);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.75);
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  #model-status.ok {
+    border-color: rgba(0,255,120,0.4);
+    color: rgba(160,255,205,0.95);
+  }
+  #model-status.err {
+    border-color: rgba(255,0,50,0.45);
+    color: rgba(255,120,150,0.95);
+  }
+  #car-switcher {
+    position: fixed;
+    right: 24px;
+    top: 55%;
+    transform: translateY(-50%);
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  #car-switch-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(12,12,16,0.82);
+    color: rgba(255,255,255,0.8);
+    font-size: 18px;
+    cursor: pointer;
+    transition: transform 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  }
+  #car-switch-btn:hover {
+    transform: scale(1.06);
+    border-color: var(--red);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(255,0,50,0.35);
+  }
+  #car-switch-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  #car-switch-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    text-align: center;
+    max-width: 90px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-screen">
+  <div class="load-logo" id="load-logo">BMW <span>M4 CSL</span></div>
+  <div class="load-bar-wrap"><div class="load-bar" id="load-bar"></div></div>
+  <div class="load-text" id="load-text">Initializing engine...</div>
+</div>
+
+<!-- Progress bar -->
+<div id="progress-bar"></div>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Vignette -->
+<div id="vignette"></div>
+
+<!-- Canvas -->
+<div id="canvas-container"></div>
+
+<!-- Nav -->
+<nav id="nav">
+  <div class="nav-logo" id="nav-logo">BMW <span>M</span> CSL</div>
+  <ul class="nav-links">
+    <li><a href="#section-perf">Performance</a></li>
+    <li><a href="#section-interior">Interior</a></li>
+    <li><a href="#section-cta">Configure</a></li>
+  </ul>
+</nav>
+
+<!-- Settings toggle -->
+<button id="settings-toggle" title="Camera Settings">⚙</button>
+
+<!-- Settings panel -->
+<div id="settings-panel">
+  <div class="panel-header"><span>Camera</span> Live Debug</div>
+  <div class="panel-body">
+    <div class="panel-row">
+      <label>Lerp Speed <output id="out-lerp">0.04</output></label>
+      <input type="range" id="ctrl-lerp" min="0.01" max="0.15" step="0.005" value="0.04">
+    </div>
+    <div class="panel-row">
+      <label>Drag Sensitivity <output id="out-drag">0.004</output></label>
+      <input type="range" id="ctrl-drag" min="0.001" max="0.015" step="0.001" value="0.004">
+    </div>
+    <div class="panel-row">
+      <label>Exposure <output id="out-exposure">1.7</output></label>
+      <input type="range" id="ctrl-exposure" min="0.5" max="2.5" step="0.1" value="1.7">
+    </div>
+    <hr class="panel-divider">
+    <div style="color:rgba(255,255,255,0.25);font-size:8px;letter-spacing:2px;text-transform:uppercase;">Camera Position</div>
+    <div class="panel-val-grid">
+      <div class="panel-val"><span class="panel-val-label">X</span><span class="panel-val-num" id="dbg-x">0.00</span></div>
+      <div class="panel-val"><span class="panel-val-label">Y</span><span class="panel-val-num" id="dbg-y">0.00</span></div>
+      <div class="panel-val"><span class="panel-val-label">Z</span><span class="panel-val-num" id="dbg-z">0.00</span></div>
+    </div>
+    <div style="color:rgba(255,255,255,0.25);font-size:8px;letter-spacing:2px;text-transform:uppercase;">Look-At Target</div>
+    <div class="panel-val-grid">
+      <div class="panel-val"><span class="panel-val-label">TX</span><span class="panel-val-num" id="dbg-tx">0.00</span></div>
+      <div class="panel-val"><span class="panel-val-label">TY</span><span class="panel-val-num" id="dbg-ty">0.00</span></div>
+      <div class="panel-val"><span class="panel-val-label">TZ</span><span class="panel-val-num" id="dbg-tz">0.00</span></div>
+    </div>
+    <div class="panel-val-grid">
+      <div class="panel-val" style="grid-column:span 2"><span class="panel-val-label">FOV</span><span class="panel-val-num" id="dbg-fov">45</span></div>
+      <div class="panel-val"><span class="panel-val-label">Section</span><span class="panel-val-num" id="dbg-section">0</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Section indicator -->
+<div id="section-indicator">
+  <div class="ind-dot active" data-i="0"></div>
+  <div class="ind-dot" data-i="1"></div>
+  <div class="ind-dot" data-i="2"></div>
+  <div class="ind-dot" data-i="3"></div>
+</div>
+
+<!-- Scroll Container -->
+<div id="scroll-container">
+
+  <!-- Section 0: Hero -->
+  <section class="section" id="section-hero" style="min-height:100vh;padding-top:0;align-items:center;">
+    <div class="section-fade">
+      <div class="hero-badge" id="hero-badge">Competition Sport Lightweight</div>
+      <h1 class="hero-title" id="hero-title">M4<br><span class="accent">CSL</span></h1>
+      <div class="hero-sub" id="hero-sub">Born on Track. Bred for the Road.</div>
+      <div class="hero-stat-row">
+        <div class="stat">
+          <div class="stat-value" id="hero-stat-1-val">543<sup>hp</sup></div>
+          <div class="stat-label" id="hero-stat-1-label">Peak Power</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="hero-stat-2-val">3.7<sup>s</sup></div>
+          <div class="stat-label" id="hero-stat-2-label">0 – 100 km/h</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="hero-stat-3-val">307<sup>km/h</sup></div>
+          <div class="stat-label" id="hero-stat-3-label">Top Speed</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Performance -->
+  <section class="section" id="section-perf">
+    <div class="content-block section-fade">
+      <div class="section-label" data-num="01" id="perf-label">Performance</div>
+      <h2 class="section-heading" id="perf-heading">Twin-Turbo<br><em>S58</em><br>Engine</h2>
+      <div class="scanline"></div>
+      <p class="section-body" id="perf-body">
+        3.0-litre inline-six with M TwinPower Turbo technology. Developed directly from motorsport experience, the S58 delivers 650Nm of torque from 2,750 rpm — catapulting the CSL to its 307 km/h limiter.
+      </p>
+      <div class="spec-grid" style="margin-top:28px;">
+        <div class="spec-item">
+          <div class="spec-key" id="perf-spec-1-key">Displacement</div>
+          <div class="spec-val" id="perf-spec-1-val">2,993 <span>cc</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key" id="perf-spec-2-key">Compression</div>
+          <div class="spec-val" id="perf-spec-2-val">9.3 <span>:1</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key" id="perf-spec-3-key">Max Torque</div>
+          <div class="spec-val" id="perf-spec-3-val">650 <span>Nm</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key" id="perf-spec-4-key">Redline</div>
+          <div class="spec-val" id="perf-spec-4-val">7,200 <span>rpm</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Interior / Specs Eagle Eye -->
+  <section class="section top" id="section-interior" style="padding-left:8vw;">
+    <div class="content-block section-fade" style="padding-top:10vh;">
+      <div class="section-label" data-num="02" id="interior-label">Interior</div>
+      <h2 class="section-heading" id="interior-heading">Pure<br><em>Carbon</em><br>Intent</h2>
+      <div class="scanline"></div>
+      <p class="section-body" id="interior-body">
+        Every gram questioned. Merino leather deleted for Alcantara. Steel hood replaced with carbon-fibre. The CSL sheds 100 kg over the M4 Competition — a philosophical position as much as an engineering achievement.
+      </p>
+      <div class="spec-grid" style="margin-top:28px;">
+        <div class="spec-item">
+          <div class="spec-key">Weight Saving</div>
+          <div class="spec-val">~100 <span>kg</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key">Curb Weight</div>
+          <div class="spec-val">1,625 <span>kg</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key">Carbon Parts</div>
+          <div class="spec-val">Hood<span>, Roof, Splitter</span></div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-key">Units Built</div>
+          <div class="spec-val">1,000</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: CTA -->
+  <section class="section center" id="section-cta">
+    <div class="cta-block section-fade">
+      <div class="cta-overline" id="cta-overline">The Ultimate Expression</div>
+      <h2 class="cta-heading">Make<br>It Yours</h2>
+      <p id="cta-body" style="font-size:13px;color:rgba(255,255,255,0.35);letter-spacing:1px;max-width:340px;text-align:center;line-height:1.8;">
+        Only 1,000 units worldwide. Each one a hand-assembled testament to what M Engineering is capable of.
+      </p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+        <button class="cta-btn" id="cta-primary-btn">Configure Now →</button>
+        <button class="cta-btn" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.4);">View Specs</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Drag hint -->
+<div id="drag-label">
+  <div class="drag-icon"></div>
+  Scroll to explore
+</div>
+<div id="model-status">Model: loading...</div>
+<div id="car-switcher">
+  <button id="car-switch-btn" title="Switch car">➜</button>
+  <div id="car-switch-label">M4 CSL</div>
+</div>
+
+<!-- Three.js UMD (sets window.THREE) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<!-- GLTFLoader addon (attaches to window.THREE) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- DRACOLoader addon -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<!-- FBXLoader addon -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+
+<script>
+(function () {
+'use strict';
+
+// ── Aliases ────────────────────────────────────────────────────────
+const T = THREE;
+
+// ── DOM refs ──────────────────────────────────────────────────────
+const container  = document.getElementById('canvas-container');
+const loadBar    = document.getElementById('load-bar');
+const loadText   = document.getElementById('load-text');
+const loadScreen = document.getElementById('loading-screen');
+const modelStatus = document.getElementById('model-status');
+const carSwitchBtn = document.getElementById('car-switch-btn');
+const carSwitchLabel = document.getElementById('car-switch-label');
+
+// ── Settings ──────────────────────────────────────────────────────
+let LERP_SPEED       = 0.04;
+let DRAG_SENSITIVITY = 0.004;
+let currentSection   = 0;
+let activeCarIndex   = 0;
+let switchProgress   = 1;
+let switchFrom       = 0;
+let switchTo         = 0;
+const slideDistance  = 9.5;
+const carSlots       = [];
+let x5Loaded         = false;
+let x5Loading        = false;
+const x5Candidates = [
+  { path: './2024bmwX5/2024_bmw_x5_xdrive40i.fast.glb', type: 'gltf' },
+  { path: '/2024bmwX5/2024_bmw_x5_xdrive40i.fast.glb', type: 'gltf' },
+  { path: './2024bmwX5/2024_bmw_x5_xdrive40i.glb', type: 'gltf' },
+  { path: '/2024bmwX5/2024_bmw_x5_xdrive40i.glb', type: 'gltf' }
+];
+
+// ── Camera keyframes ──────────────────────────────────────────────
+const carKeyframes = [
+  // M4 CSL
+  [
+    { pos: new T.Vector3( 3.2,  1.0, 2.0), target: new T.Vector3( 0.0, 0.3,  0.0), fov: 45 },
+    { pos: new T.Vector3( 5.0,  0.95, 1.0), target: new T.Vector3( 0.7, 0.45,  0.15), fov: 21 },
+    { pos: new T.Vector3( 3.0,  2.0, 1.0), target: new T.Vector3( 0.25, 0.55, -0.1), fov: 24 },
+    { pos: new T.Vector3(-4.0,  0.8,  0.1), target: new T.Vector3( 0.0, 0.4,  0.0), fov: 28 },
+  ],
+  // X5 xDrive40i (wider / taller SUV framing)
+  [
+    { pos: new T.Vector3( -1,  1.35, 4), target: new T.Vector3( 0.0, 0.55,  0.0), fov: 42 },
+    { pos: new T.Vector3( 2,  1.10, 3), target: new T.Vector3( -2, 0.62,  0.2), fov: 55 },
+    { pos: new T.Vector3( 2.5,  2.25, 1.9), target: new T.Vector3( 0.35, 1.2, 0.0), fov: 26 },
+    { pos: new T.Vector3(-5.2,  1.05, 0.55), target: new T.Vector3( 0.0, 0.6,  0.0), fov: 30 },
+  ]
+];
+const mobileCarKeyframes = [
+  // M4 CSL mobile framing
+  [
+    { pos: new T.Vector3( 4.6,  1.45, 4.9), target: new T.Vector3( 0.0, 0.45,  0.0), fov: 52 },
+    { pos: new T.Vector3( 5.2,  1.35, 3.8), target: new T.Vector3( 0.65, 0.62, 0.15), fov: 50 },
+    { pos: new T.Vector3( 4.4,  2.7, 3.9), target: new T.Vector3( 0.25, 0.88, 0.0), fov: 54 },
+    { pos: new T.Vector3(-6.2,  1.25, 1.2), target: new T.Vector3( 0.0, 0.65, 0.0), fov: 56 },
+  ],
+  // X5 xDrive40i mobile framing
+  [
+    { pos: new T.Vector3( 5.3,  1.65, 5.5), target: new T.Vector3( 0.0, 0.7,  0.0), fov: 56 },
+    { pos: new T.Vector3( 4.9,  1.45, 4.2), target: new T.Vector3( 0.9, 0.78,  0.2), fov: 53 },
+    { pos: new T.Vector3( 3.8,  3.0, 4.1), target: new T.Vector3( 0.35, 1.0, 0.0), fov: 56 },
+    { pos: new T.Vector3(-7.1,  1.45, 1.7), target: new T.Vector3( 0.0, 0.78, 0.0), fov: 58 },
+  ]
+];
+function isMobileViewport() {
+  return window.innerWidth <= 768;
+}
+function getCurrentKeyframes() {
+  const frameSet = isMobileViewport() ? mobileCarKeyframes : carKeyframes;
+  return frameSet[activeCarIndex] || frameSet[0];
+}
+
+const camState = {
+  pos:    carKeyframes[0][0].pos.clone(),
+  target: carKeyframes[0][0].target.clone(),
+  fov:    carKeyframes[0][0].fov,
+};
+
+// ── Drag state ────────────────────────────────────────────────────
+let dragOffset       = 0;
+let dragTargetOffset = 0;
+let isDragging       = false;
+let lastMouseX       = 0;
+
+// ── Renderer ──────────────────────────────────────────────────────
+const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled  = true;
+renderer.shadowMap.type     = T.PCFSoftShadowMap;
+renderer.outputEncoding     = T.sRGBEncoding;
+renderer.toneMapping        = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.65;
+container.appendChild(renderer.domElement);
+
+// ── Scene + Camera ────────────────────────────────────────────────
+const scene  = new T.Scene();
+scene.background = new T.Color(0x050505);
+scene.fog        = new T.FogExp2(0x050505, 0.035);
+let ringPrimaryMat = null;
+let ringSecondaryMat = null;
+let rimLight = null;
+let rimLight2 = null;
+let pointLight = null;
+let backKickerLight = null;
+const themeState = {
+  bg: new T.Color(0x050505),
+  ringA: new T.Color(0xff0032),
+  ringB: new T.Color(0x5d86ff),
+  rim: new T.Color(0xff0032),
+  point: new T.Color(0xff2d6d),
+  kicker: new T.Color(0xff4d8f),
+  exposure: 1.65
+};
+let targetTheme = {
+  bg: new T.Color(0x050505),
+  ringA: new T.Color(0xff0032),
+  ringB: new T.Color(0x5d86ff),
+  rim: new T.Color(0xff0032),
+  point: new T.Color(0xff2d6d),
+  kicker: new T.Color(0xff4d8f),
+  exposure: 1.65
+};
+const carThemes = [
+  {
+    name: 'M4 CSL',
+    bg: 0x050505,
+    ringA: 0xff0032,
+    ringB: 0x5d86ff,
+    rim: 0xff0032,
+    point: 0xff2d6d,
+    kicker: 0xff4d8f,
+    exposure: 1.65
+  },
+  {
+    name: 'BMW X5',
+    bg: 0x04101a,
+    ringA: 0x00d4ff,
+    ringB: 0x24a7ff,
+    rim: 0x00c2ff,
+    point: 0x36d8ff,
+    kicker: 0x6fd7ff,
+    exposure: 1.52
+  }
+];
+const carUiContent = [
+  {
+    title: 'BMW M4 CSL — Born on Track',
+    navLogo: 'BMW <span>M</span> CSL',
+    loadLogo: 'BMW <span>M4 CSL</span>',
+    heroBadge: 'Competition Sport Lightweight',
+    heroTitle: 'M4<br><span class="accent">CSL</span>',
+    heroSub: 'Born on Track. Bred for the Road.',
+    heroStats: [
+      { val: '543<sup>hp</sup>', label: 'Peak Power' },
+      { val: '3.7<sup>s</sup>', label: '0 – 100 km/h' },
+      { val: '307<sup>km/h</sup>', label: 'Top Speed' }
+    ],
+    perfLabel: 'Performance',
+    perfHeading: 'Twin-Turbo<br><em>S58</em><br>Engine',
+    perfBody: '3.0-litre inline-six with M TwinPower Turbo technology. Developed directly from motorsport experience, the S58 delivers 650Nm of torque from 2,750 rpm — catapulting the CSL to its 307 km/h limiter.',
+    perfSpecs: [
+      { key: 'Displacement', val: '2,993 <span>cc</span>' },
+      { key: 'Compression', val: '9.3 <span>:1</span>' },
+      { key: 'Max Torque', val: '650 <span>Nm</span>' },
+      { key: 'Redline', val: '7,200 <span>rpm</span>' }
+    ],
+    interiorLabel: 'Interior',
+    interiorHeading: 'Pure<br><em>Carbon</em><br>Intent',
+    interiorBody: 'Every gram questioned. Merino leather deleted for Alcantara. Steel hood replaced with carbon-fibre. The CSL sheds 100 kg over the M4 Competition — a philosophical position as much as an engineering achievement.',
+    ctaOverline: 'The Ultimate Expression',
+    ctaBody: 'Only 1,000 units worldwide. Each one a hand-assembled testament to what M Engineering is capable of.',
+    ctaPrimary: 'Configure Now →',
+    accent: '#ff0032'
+  },
+  {
+    title: 'OBSIDIA — BMW X5 Protection Suite',
+    navLogo: 'OBSIDIA <span>X5</span>',
+    loadLogo: 'OBSIDIA <span>X5 SUITE</span>',
+    heroBadge: 'Luxury SUV Protection Protocol',
+    heroTitle: 'X5<br><span class="accent">xDrive40i</span>',
+    heroSub: 'THE SUV REDEFINED. Ultimate protection for the 2024 X5.',
+    heroStats: [
+      { val: '375<sup>hp</sup>', label: 'Power Output' },
+      { val: '5.2<sup>s</sup>', label: '0 – 60 mph' },
+      { val: '398<sup>lb-ft</sup>', label: 'Torque' }
+    ],
+    perfLabel: 'Paint Correction',
+    perfHeading: 'Multi-Stage<br><em>Correction</em>',
+    perfBody: 'We eliminate factory orange peel and surface swirls from the Alpine White / Black Sapphire finish.',
+    perfSpecs: [
+      { key: 'Engine', val: '3.0L TwinPower Turbo <span>I6 + 48V</span>' },
+      { key: 'Power', val: '375 <span>HP</span>' },
+      { key: 'Torque', val: '398 <span>lb-ft</span>' },
+      { key: 'Interior Tech', val: '12.3" + 14.9" <span>Curved Display</span>' }
+    ],
+    interiorLabel: 'Coating',
+    interiorHeading: '9H Ceramic<br><em>Shield</em>',
+    interiorBody: 'Nano-ceramic bonding for the X5\'s massive surface area, ensuring a permanent mirror-like gloss.',
+    ctaOverline: 'Interior Protection',
+    ctaBody: 'Sensafin & Merino Care. Deep conditioning for the BMW Curved Display and luxury upholstery to prevent UV degradation.',
+    ctaPrimary: 'REQUEST A QUOTE FOR YOUR X5',
+    accent: '#00A3FF'
+  }
+];
+
+const camera = new T.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 500);
+camera.position.copy(carKeyframes[0][0].pos);
+camera.lookAt(carKeyframes[0][0].target);
+
+// ── Lighting ──────────────────────────────────────────────────────
+(function setupLighting() {
+  scene.add(new T.AmbientLight(0x151825, 0.9));
+
+  const key = new T.DirectionalLight(0xfff1e0, 3.2);
+  key.position.set(3, 6, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.near   = 0.5;
+  key.shadow.camera.far    = 30;
+  key.shadow.camera.left   = -6;
+  key.shadow.camera.right  =  6;
+  key.shadow.camera.top    =  6;
+  key.shadow.camera.bottom = -6;
+  scene.add(key);
+
+  const fill = new T.DirectionalLight(0x6aa3ff, 1.15);
+  fill.position.set(-4, 3, -3);
+  scene.add(fill);
+
+  rimLight = new T.DirectionalLight(0xff0032, 2.15);
+  rimLight.position.set(-2, 1.5, -5);
+  scene.add(rimLight);
+
+  rimLight2 = new T.DirectionalLight(0x3d6bff, 1.35);
+  rimLight2.position.set(4, 1, -4);
+  scene.add(rimLight2);
+
+  scene.add(new T.HemisphereLight(0x2a2f45, 0x050505, 0.55));
+
+  pointLight = new T.PointLight(0xff2d6d, 0.8, 8);
+  pointLight.position.set(0, 0.5, 0.2);
+  scene.add(pointLight);
+
+  // Back kicker to separate dark paint from background.
+  backKickerLight = new T.DirectionalLight(0xff4d8f, 1.45);
+  backKickerLight.position.set(0.5, 1.2, -6.5);
+  scene.add(backKickerLight);
+})();
+
+// ── Ground plane ──────────────────────────────────────────────────
+(function buildGround() {
+  const plane = new T.Mesh(
+    new T.PlaneGeometry(30, 30),
+    new T.MeshStandardMaterial({ color: 0x050505, roughness: 0.15, metalness: 0.9 })
+  );
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.y = -0.01;
+  plane.receiveShadow = true;
+  scene.add(plane);
+
+  ringPrimaryMat = new T.MeshBasicMaterial({ color: 0xff0032, side: T.DoubleSide, transparent: true, opacity: 0.1 });
+  const ring = new T.Mesh(
+    new T.RingGeometry(2.2, 2.5, 64),
+    ringPrimaryMat
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.005;
+  scene.add(ring);
+
+  ringSecondaryMat = new T.MeshBasicMaterial({ color: 0x5d86ff, side: T.DoubleSide, transparent: true, opacity: 0.07 });
+  const ring2 = new T.Mesh(
+    new T.RingGeometry(2.8, 3.4, 64),
+    ringSecondaryMat
+  );
+  ring2.rotation.x = -Math.PI / 2;
+  ring2.position.y = 0.004;
+  scene.add(ring2);
+})();
+
+function setThemeByIndex(index) {
+  const theme = carThemes[index] || carThemes[0];
+  targetTheme = {
+    bg: new T.Color(theme.bg),
+    ringA: new T.Color(theme.ringA),
+    ringB: new T.Color(theme.ringB),
+    rim: new T.Color(theme.rim),
+    point: new T.Color(theme.point),
+    kicker: new T.Color(theme.kicker),
+    exposure: theme.exposure
+  };
+  carSwitchLabel.textContent = theme.name;
+}
+
+function updateUiForCar(index) {
+  const ui = carUiContent[index] || carUiContent[0];
+  document.title = ui.title;
+  document.documentElement.style.setProperty('--red', ui.accent);
+  const navLogoEl = document.getElementById('nav-logo');
+  const loadLogoEl = document.getElementById('load-logo');
+  if (navLogoEl) navLogoEl.innerHTML = ui.navLogo;
+  if (loadLogoEl) loadLogoEl.innerHTML = ui.loadLogo;
+  document.getElementById('hero-badge').textContent = ui.heroBadge;
+  document.getElementById('hero-title').innerHTML = ui.heroTitle;
+  document.getElementById('hero-sub').textContent = ui.heroSub;
+  document.getElementById('hero-stat-1-val').innerHTML = ui.heroStats[0].val;
+  document.getElementById('hero-stat-1-label').textContent = ui.heroStats[0].label;
+  document.getElementById('hero-stat-2-val').innerHTML = ui.heroStats[1].val;
+  document.getElementById('hero-stat-2-label').textContent = ui.heroStats[1].label;
+  document.getElementById('hero-stat-3-val').innerHTML = ui.heroStats[2].val;
+  document.getElementById('hero-stat-3-label').textContent = ui.heroStats[2].label;
+  document.getElementById('perf-label').textContent = ui.perfLabel;
+  document.getElementById('perf-heading').innerHTML = ui.perfHeading;
+  document.getElementById('perf-body').textContent = ui.perfBody;
+  document.getElementById('perf-spec-1-key').textContent = ui.perfSpecs[0].key;
+  document.getElementById('perf-spec-1-val').innerHTML = ui.perfSpecs[0].val;
+  document.getElementById('perf-spec-2-key').textContent = ui.perfSpecs[1].key;
+  document.getElementById('perf-spec-2-val').innerHTML = ui.perfSpecs[1].val;
+  document.getElementById('perf-spec-3-key').textContent = ui.perfSpecs[2].key;
+  document.getElementById('perf-spec-3-val').innerHTML = ui.perfSpecs[2].val;
+  document.getElementById('perf-spec-4-key').textContent = ui.perfSpecs[3].key;
+  document.getElementById('perf-spec-4-val').innerHTML = ui.perfSpecs[3].val;
+  document.getElementById('interior-label').textContent = ui.interiorLabel;
+  document.getElementById('interior-heading').innerHTML = ui.interiorHeading;
+  document.getElementById('interior-body').textContent = ui.interiorBody;
+  document.getElementById('cta-overline').textContent = ui.ctaOverline;
+  document.getElementById('cta-body').textContent = ui.ctaBody;
+  document.getElementById('cta-primary-btn').textContent = ui.ctaPrimary;
+}
+
+function updateTheme() {
+  themeState.bg.lerp(targetTheme.bg, 0.06);
+  themeState.ringA.lerp(targetTheme.ringA, 0.08);
+  themeState.ringB.lerp(targetTheme.ringB, 0.08);
+  themeState.rim.lerp(targetTheme.rim, 0.08);
+  themeState.point.lerp(targetTheme.point, 0.08);
+  themeState.kicker.lerp(targetTheme.kicker, 0.08);
+  themeState.exposure = lerp(themeState.exposure, targetTheme.exposure, 0.06);
+
+  scene.background.copy(themeState.bg);
+  scene.fog.color.copy(themeState.bg);
+  renderer.toneMappingExposure = themeState.exposure;
+  if (ringPrimaryMat) ringPrimaryMat.color.copy(themeState.ringA);
+  if (ringSecondaryMat) ringSecondaryMat.color.copy(themeState.ringB);
+  if (rimLight) rimLight.color.copy(themeState.rim);
+  if (pointLight) pointLight.color.copy(themeState.point);
+  if (backKickerLight) backKickerLight.color.copy(themeState.kicker);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpV3(out, a, b, t) {
+  out.x = lerp(a.x, b.x, t);
+  out.y = lerp(a.y, b.y, t);
+  out.z = lerp(a.z, b.z, t);
+}
+function smoothstep(t) { return t * t * (3 - 2 * t); }
+function getScrollT() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  return max > 0 ? window.scrollY / max : 0;
+}
+function getSectionAndLocal(t, frames) {
+  const n = frames.length - 1;
+  const st = t * n;
+  const si = Math.min(Math.floor(st), n - 1);
+  return { sIdx: si, local: st - si };
+}
+
+// ── Model load ────────────────────────────────────────────────────
+function loadModel(modelCandidates) {
+  return new Promise((resolve, reject) => {
+    const DracoCtor = THREE.DRACOLoader || window.DRACOLoader;
+    const GltfCtor = THREE.GLTFLoader || window.GLTFLoader;
+    const FbxCtor = THREE.FBXLoader || window.FBXLoader;
+    if (!GltfCtor || !FbxCtor) {
+      reject(new Error('GLTFLoader/FBXLoader not available from CDN scripts.'));
+      return;
+    }
+
+    const gltfLoader = new GltfCtor();
+    const fbxLoader = new FbxCtor();
+    if (DracoCtor) {
+      const dracoLoader = new DracoCtor();
+      dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+      gltfLoader.setDRACOLoader(dracoLoader);
+    }
+    const candidates = modelCandidates || [];
+    let idx = 0;
+    let lastError = 'unknown';
+
+    function tryLoadNextModel() {
+      if (idx >= candidates.length) {
+        reject(new Error(`All model candidates failed. Last error: ${lastError}`));
+        return;
+      }
+      const candidate = candidates[idx++];
+      const modelPath = candidate.path;
+      const isFbx = candidate.type === 'fbx';
+      const activeLoader = isFbx ? fbxLoader : gltfLoader;
+      if (isFbx) {
+        fbxLoader.setResourcePath(candidate.resourcePath || '');
+      }
+
+      activeLoader.load(
+        modelPath,
+        (loaded) => {
+          const modelRoot = isFbx ? loaded : loaded.scene;
+          let meshCount = 0;
+          modelRoot.traverse((child) => {
+            if (child.isMesh) meshCount += 1;
+          });
+          if (meshCount === 0) {
+            lastError = `${modelPath} loaded but contains no meshes`;
+            tryLoadNextModel();
+            return;
+          }
+          resolve({ modelRoot, modelPath });
+        },
+        (prog) => {
+          if (prog.total) {
+            const p = 0.35 + (prog.loaded / prog.total) * 0.45;
+            loadBar.style.transform = `scaleX(${p.toFixed(3)})`;
+          }
+        },
+        (err) => {
+          const errMsg = err && err.message ? err.message : 'load error';
+          lastError = `${modelPath}: ${errMsg}`;
+          tryLoadNextModel();
+        }
+      );
+    }
+
+    tryLoadNextModel();
+  });
+}
+
+function buildCarSlot(modelRoot, modelName, profile) {
+  enhanceMaterials(modelRoot, profile);
+  centerModel(modelRoot);
+  const slot = new T.Group();
+  slot.name = modelName;
+  slot.add(modelRoot);
+  scene.add(slot);
+  return slot;
+}
+
+async function switchCar() {
+  if (switchProgress < 0.98) return;
+  if (!x5Loaded && !x5Loading) {
+    x5Loading = true;
+    carSwitchBtn.disabled = true;
+    modelStatus.textContent = 'Loading X5 model on demand...';
+    try {
+      const { modelRoot: x5Model, modelPath: x5Path } = await loadModel(x5Candidates);
+      const x5Slot = buildCarSlot(x5Model, 'BMW X5', 'x5');
+      x5Slot.position.x = slideDistance;
+      carSlots.push(x5Slot);
+      x5Loaded = true;
+      modelStatus.textContent = `X5 ready (${x5Path})`;
+    } catch (x5Err) {
+      modelStatus.textContent = `X5 failed to load: ${x5Err && x5Err.message ? x5Err.message : 'error'}`;
+      modelStatus.classList.add('err');
+      modelStatus.classList.remove('ok');
+      x5Loading = false;
+      return;
+    }
+    x5Loading = false;
+    carSwitchBtn.disabled = false;
+    modelStatus.classList.add('ok');
+    modelStatus.classList.remove('err');
+  }
+  if (carSlots.length < 2) return;
+  switchFrom = activeCarIndex;
+  switchTo = (activeCarIndex + 1) % carSlots.length;
+  activeCarIndex = switchTo;
+  switchProgress = 0;
+  setThemeByIndex(activeCarIndex);
+  updateUiForCar(activeCarIndex);
+}
+
+function enhanceMaterials(model, profile) {
+  model.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow    = true;
+    child.receiveShadow = true;
+    if (!child.material) return;
+
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    mats.forEach((mat) => {
+      if (!(mat instanceof T.MeshStandardMaterial)) return;
+      const nm = (mat.name + child.name).toLowerCase();
+
+      if (/carbon|fiber|fibre|cfrp/.test(nm)) {
+        mat.roughness = 0.16; mat.metalness = 0.12; mat.envMapIntensity = 2.2;
+      } else if (/paint|body|panel|hood/.test(nm)) {
+        mat.roughness = 0.24; mat.metalness = 0.88; mat.envMapIntensity = 2.1;
+        if ('clearcoat' in mat) {
+          mat.clearcoat = 1.0;
+          mat.clearcoatRoughness = 0.02;
+        }
+      } else if (/glass|window|windsh/.test(nm)) {
+        mat.roughness = 0.02; mat.metalness = 0.2;
+        mat.transparent = true; mat.opacity = 0.4;
+        mat.envMapIntensity = 2.0;
+      } else if (/chrome|trim|exhaust|wheel|brake/.test(nm)) {
+        mat.roughness = 0.1; mat.metalness = 0.95; mat.envMapIntensity = 2.3;
+        if (profile === 'x5') {
+          mat.color.set(0x000000);
+          mat.roughness = 0.1;
+          mat.metalness = 1.0;
+        }
+      } else {
+        mat.roughness = Math.min(mat.roughness !== undefined ? mat.roughness : 0.5, 0.5);
+        mat.metalness = Math.max(mat.metalness !== undefined ? mat.metalness : 0.1, 0.1);
+        mat.envMapIntensity = Math.max(mat.envMapIntensity !== undefined ? mat.envMapIntensity : 1.0, 1.5);
+      }
+      if (profile === 'x5' && /chrome|trim|grille|frame|badge|windowline/.test(nm)) {
+        mat.color.set(0x000000);
+        mat.roughness = 0.1;
+        mat.metalness = 1.0;
+      }
+      if (mat.map) mat.map.encoding = T.sRGBEncoding;
+      mat.needsUpdate = true;
+    });
+  });
+}
+
+function centerModel(model) {
+  const box    = new T.Box3().setFromObject(model);
+  const center = box.getCenter(new T.Vector3());
+  const size   = box.getSize(new T.Vector3());
+  const scale  = 4.0 / Math.max(size.x, size.y, size.z);
+  model.scale.setScalar(scale);
+  model.position.sub(center.multiplyScalar(scale));
+  const box2 = new T.Box3().setFromObject(model);
+  model.position.y -= box2.min.y;
+}
+
+function buildFallbackCar() {
+  const car = new T.Group();
+
+  const bodyMat = new T.MeshStandardMaterial({
+    color: 0x171b24,
+    roughness: 0.35,
+    metalness: 0.85
+  });
+  const accentMat = new T.MeshStandardMaterial({
+    color: 0xff0032,
+    roughness: 0.28,
+    metalness: 0.7,
+    emissive: 0x220008
+  });
+  const glassMat = new T.MeshStandardMaterial({
+    color: 0x8ab4ff,
+    roughness: 0.08,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.25
+  });
+  const wheelMat = new T.MeshStandardMaterial({
+    color: 0x0f0f10,
+    roughness: 0.5,
+    metalness: 0.45
+  });
+
+  const body = new T.Mesh(new T.BoxGeometry(2.8, 0.6, 1.35), bodyMat);
+  body.position.y = 0.62;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  car.add(body);
+
+  const cabin = new T.Mesh(new T.BoxGeometry(1.45, 0.45, 1.15), glassMat);
+  cabin.position.set(-0.08, 1.05, 0);
+  cabin.castShadow = true;
+  car.add(cabin);
+
+  const splitter = new T.Mesh(new T.BoxGeometry(0.9, 0.08, 1.38), accentMat);
+  splitter.position.set(1.84, 0.32, 0);
+  splitter.castShadow = true;
+  car.add(splitter);
+
+  const spoiler = new T.Mesh(new T.BoxGeometry(0.7, 0.08, 1.28), accentMat);
+  spoiler.position.set(-1.5, 1.0, 0);
+  spoiler.castShadow = true;
+  car.add(spoiler);
+
+  const wheelGeo = new T.CylinderGeometry(0.36, 0.36, 0.3, 28);
+  function addWheel(x, z) {
+    const wheel = new T.Mesh(wheelGeo, wheelMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(x, 0.35, z);
+    wheel.castShadow = true;
+    wheel.receiveShadow = true;
+    car.add(wheel);
+  }
+  addWheel(0.92, 0.72);
+  addWheel(0.92, -0.72);
+  addWheel(-1.05, 0.72);
+  addWheel(-1.05, -0.72);
+
+  const lightBar = new T.Mesh(new T.BoxGeometry(0.08, 0.12, 1.0), accentMat);
+  lightBar.position.set(1.42, 0.67, 0);
+  lightBar.castShadow = true;
+  car.add(lightBar);
+
+  car.rotation.y = -0.3;
+  return car;
+}
+
+// ── Render loop ───────────────────────────────────────────────────
+function startRender() {
+  let time = 0;
+
+  const canvas = renderer.domElement;
+  canvas.addEventListener('mousedown', (e) => { isDragging = true; lastMouseX = e.clientX; });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    dragTargetOffset += (e.clientX - lastMouseX) * DRAG_SENSITIVITY;
+    lastMouseX = e.clientX;
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+  canvas.addEventListener('touchstart', (e) => { isDragging = true; lastMouseX = e.touches[0].clientX; }, { passive: true });
+  window.addEventListener('touchmove',  (e) => {
+    if (!isDragging) return;
+    dragTargetOffset += (e.touches[0].clientX - lastMouseX) * DRAG_SENSITIVITY;
+    lastMouseX = e.touches[0].clientX;
+  }, { passive: true });
+  window.addEventListener('touchend', () => { isDragging = false; });
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    time += 0.01;
+    updateTheme();
+    const frames = getCurrentKeyframes();
+
+    const t              = getScrollT();
+    const { sIdx, local } = getSectionAndLocal(t, frames);
+    const eased          = smoothstep(local);
+    const kA             = frames[sIdx];
+    const kB             = frames[Math.min(sIdx + 1, frames.length - 1)];
+
+    if (sIdx !== currentSection) {
+      currentSection = sIdx;
+      document.querySelectorAll('.ind-dot').forEach((d, i) => d.classList.toggle('active', i === currentSection));
+      document.getElementById('dbg-section').textContent = currentSection;
+    }
+
+    const targetPos    = new T.Vector3().lerpVectors(kA.pos,    kB.pos,    eased);
+    const targetLookAt = new T.Vector3().lerpVectors(kA.target, kB.target, eased);
+    const targetFov    = lerp(kA.fov, kB.fov, eased);
+
+    lerpV3(camState.pos,    camState.pos,    targetPos,    LERP_SPEED);
+    lerpV3(camState.target, camState.target, targetLookAt, LERP_SPEED);
+    camState.fov = lerp(camState.fov, targetFov, LERP_SPEED);
+
+    // Drag inertia
+    dragTargetOffset *= 0.9;
+    dragOffset = lerp(dragOffset, dragTargetOffset, 0.08);
+
+    if (Math.abs(dragOffset) > 0.0001) {
+      const cosA = Math.cos(dragOffset), sinA = Math.sin(dragOffset);
+      const dx = camState.pos.x - camState.target.x;
+      const dz = camState.pos.z - camState.target.z;
+      camera.position.x = camState.target.x + dx * cosA - dz * sinA;
+      camera.position.y = camState.pos.y;
+      camera.position.z = camState.target.z + dx * sinA + dz * cosA;
+    } else {
+      camera.position.copy(camState.pos);
+    }
+
+    camera.position.y += Math.sin(time * 0.3) * 0.012;
+    camera.position.x += Math.sin(time * 0.2) * 0.008;
+    camera.lookAt(camState.target);
+    camera.fov = camState.fov;
+    camera.updateProjectionMatrix();
+
+    // Debug readouts
+    document.getElementById('dbg-x').textContent   = camera.position.x.toFixed(2);
+    document.getElementById('dbg-y').textContent   = camera.position.y.toFixed(2);
+    document.getElementById('dbg-z').textContent   = camera.position.z.toFixed(2);
+    document.getElementById('dbg-tx').textContent  = camState.target.x.toFixed(2);
+    document.getElementById('dbg-ty').textContent  = camState.target.y.toFixed(2);
+    document.getElementById('dbg-tz').textContent  = camState.target.z.toFixed(2);
+    document.getElementById('dbg-fov').textContent = camState.fov.toFixed(1);
+
+    document.getElementById('progress-bar').style.width = (t * 100) + '%';
+
+    document.querySelectorAll('.section-fade').forEach(el => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.85) el.classList.add('visible');
+    });
+
+    if (switchProgress < 1) switchProgress = Math.min(1, switchProgress + 0.06);
+    carSlots.forEach((slot, index) => {
+      let targetX = 0;
+      if (index === activeCarIndex) {
+        targetX = lerp(index < switchFrom ? -slideDistance : slideDistance, 0, switchProgress);
+      } else if (index === switchFrom && switchProgress < 1) {
+        targetX = lerp(0, activeCarIndex > switchFrom ? -slideDistance : slideDistance, switchProgress);
+      } else {
+        targetX = index < activeCarIndex ? -slideDistance : slideDistance;
+      }
+      slot.position.x = lerp(slot.position.x, targetX, 0.18);
+    });
+
+    renderer.render(scene, camera);
+  })();
+}
+
+// ── Boot ──────────────────────────────────────────────────────────
+async function main() {
+  loadBar.style.transform = 'scaleX(0.1)';
+  loadText.textContent    = 'Loading model…';
+
+  if (window.location.protocol === 'file:') {
+    loadText.textContent = 'Tip: run from a local server for reliable model loading.';
+  }
+
+  try {
+    const primaryCandidates = [
+      { path: './bmw_m4csl.fast.glb', type: 'gltf' },
+      { path: '/bmw_m4csl.fast.glb', type: 'gltf' },
+      { path: './bmw_m4csl.glb', type: 'gltf' },
+      { path: '/bmw_m4csl.glb', type: 'gltf' }
+    ];
+
+    const { modelRoot: primaryModel, modelPath: primaryPath } = await loadModel(primaryCandidates);
+    loadBar.style.transform = 'scaleX(0.85)';
+    loadText.textContent    = 'Optimizing scene…';
+    const primarySlot = buildCarSlot(primaryModel, 'M4 CSL', 'm4');
+    primarySlot.position.x = 0;
+    carSlots.push(primarySlot);
+    modelStatus.textContent = `Loaded M4 (${primaryPath}). X5 will load when you switch.`;
+    carSwitchBtn.disabled = false;
+    modelStatus.classList.add('ok');
+    modelStatus.classList.remove('err');
+    setThemeByIndex(0);
+    updateUiForCar(0);
+
+  } catch (err) {
+    console.warn('GLB load failed:', err);
+    const fallbackCar = buildFallbackCar();
+    scene.add(fallbackCar);
+    loadText.textContent = 'Model load failed: using fallback car. Check .glb files.';
+    modelStatus.textContent = `Fallback active: ${err && err.message ? err.message : 'unknown load failure'}`;
+    modelStatus.classList.add('err');
+    modelStatus.classList.remove('ok');
+    carSwitchBtn.disabled = true;
+  }
+
+  loadBar.style.transform = 'scaleX(1)';
+  await new Promise(r => setTimeout(r, 500));
+  loadScreen.classList.add('hidden');
+
+  setTimeout(() => {
+    document.querySelectorAll('.section-fade').forEach(el => {
+      if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('visible');
+    });
+  }, 200);
+
+  startRender();
+}
+
+// ── Resize ────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ── Cursor ────────────────────────────────────────────────────────
+const cursorDot  = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+window.addEventListener('mousemove', (e) => {
+  mx = e.clientX; my = e.clientY;
+  cursorDot.style.left = mx + 'px';
+  cursorDot.style.top  = my + 'px';
+});
+(function ringLoop() {
+  rx = lerp(rx, mx, 0.12);
+  ry = lerp(ry, my, 0.12);
+  cursorRing.style.left = (rx - 18) + 'px';
+  cursorRing.style.top  = (ry - 18) + 'px';
+  requestAnimationFrame(ringLoop);
+})();
+
+// ── Settings panel ────────────────────────────────────────────────
+document.getElementById('settings-toggle').addEventListener('click', function () {
+  document.getElementById('settings-panel').classList.toggle('open');
+  this.classList.toggle('active');
+});
+document.getElementById('ctrl-lerp').addEventListener('input', function () {
+  LERP_SPEED = parseFloat(this.value);
+  document.getElementById('out-lerp').textContent = LERP_SPEED.toFixed(3);
+});
+document.getElementById('ctrl-drag').addEventListener('input', function () {
+  DRAG_SENSITIVITY = parseFloat(this.value);
+  document.getElementById('out-drag').textContent = DRAG_SENSITIVITY.toFixed(3);
+});
+document.getElementById('ctrl-exposure').addEventListener('input', function () {
+  renderer.toneMappingExposure = parseFloat(this.value);
+  targetTheme.exposure = parseFloat(this.value);
+  themeState.exposure = parseFloat(this.value);
+  document.getElementById('out-exposure').textContent = parseFloat(this.value).toFixed(1);
+});
+
+carSwitchBtn.addEventListener('click', switchCar);
+carSwitchBtn.disabled = true;
+
+// ── Scroll hint ───────────────────────────────────────────────────
+let hintShown = true;
+window.addEventListener('scroll', () => {
+  if (hintShown && window.scrollY > 50) {
+    document.getElementById('drag-label').style.opacity = '0';
+    hintShown = false;
+  }
+}, { passive: true });
+
+main();
+
+})(); // end IIFE
+</script>
+</body>
+</html>
